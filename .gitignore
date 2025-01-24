@@ -8,7 +8,10 @@
 fwi2d_geol_prior/
 fwi2d_smooth/
 fwi3d_vpr/
+fwi2d_small/
 # **/fwi3d_bp/
+**linearised*
+*waveform*noisy*
 
 geopvi/prior_vpr.py
 
