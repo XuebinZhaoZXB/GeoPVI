@@ -283,9 +283,14 @@ class PosteriorVariableDensity():
     def solver(self, models):
         """Return the data misfit and joint active-parameter gradient."""
         velocity, density = models
+        # ``fwi_variable_density`` accepts double-precision models but its
+        # Cython interface declares the observed waveform buffer as float32.
+        # Keep ``self.data`` in float64 for the Python-side likelihood while
+        # passing the contiguous native-solver representation required here.
+        observed_data = np.ascontiguousarray(self.data, dtype=np.float32)
         data_syn, grad_velocity, grad_density = \
             aco2d.fwi_variable_density(
-                velocity, density, self.data, paramfile=self.paramfile,
+                velocity, density, observed_data, paramfile=self.paramfile,
                 data_mask=self.data_mask
             )
         for name, value in (('synthetic data', data_syn),
