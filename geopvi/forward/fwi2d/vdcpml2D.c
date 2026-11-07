@@ -308,7 +308,8 @@ int vdcpml_solve(char *path, const float *velocity, const float *density,
                 (bx/((double)c.dx*c.dx)+bz/((double)c.dz*c.dz)));
         }
     if (!isfinite(stability_bound) || stability_bound >= 4.0) {
-        fprintf(stderr, "Variable-density CPML violates the conservative interior CFL bound.\n");
+        fprintf(stderr, "Variable-density CPML violates the conservative interior CFL bound: "
+                "%.9g (must be finite and < 4).\n", stability_bound);
         goto cleanup;
     }
     c.stride = (size_t)c.ax*c.az;
