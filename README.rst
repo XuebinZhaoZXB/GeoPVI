@@ -99,6 +99,9 @@ Documentation
 ---------------
 For comprehensive guides and examples on using GeoPVI, please check out GeoPVI user manual in ``doc`` folder and tutorials in ``examples/tutorials``.
 
+For Uniform and Gaussian priors with optional quadratic smoothing or isotropic
+total variation, see the `prior guide <doc/priors.md>`_.
+
 
 Examples
 ---------

@@ -2,6 +2,50 @@ import numpy as np
 import scipy.sparse as sparse
 
 
+def gradient_matrices(shape, spacing=1.0):
+    """Return sparse forward first-order difference along each array axis.
+
+    ``shape`` is the model array shape before C-order flattening, e.g.
+    ``(nz, nx)`` or ``(ny, nx, nz)``. ``spacing`` is a positive scalar or
+    one grid spacing per axis in the same order. The returned tuple has one
+    CSR matrix of shape ``(prod(shape), prod(shape))`` per axis. Row i in
+    every matrix refers to the same cell, as required by isotropic TV.
+
+    Differences are ``(m[next] - m[current]) / spacing``. At the last cell
+    along an axis that directional difference is zero: there is no wrap,
+    exterior zero padding, or penalty across the outer boundary. A singleton
+    axis therefore returns a zero matrix. No cell-volume weights are applied.
+
+    Unlike ``smooth_matrix_2D/3D``, these are FIRST-order differences. For masked
+    or irregular grids, construct operators with the appropriate neighbours
+    explicitly; dropping columns alone can introduce unintended boundaries.
+    """
+    shape = tuple(shape)
+    if not shape or any(isinstance(n, (bool, np.bool_)) or
+                        not isinstance(n, (int, np.integer)) or n < 1
+                        for n in shape):
+        raise ValueError('shape must contain positive integer dimensions')
+    spacing = np.asarray(spacing, dtype=float)
+    if spacing.ndim == 0:
+        spacing = np.full(len(shape), spacing.item())
+    if spacing.shape != (len(shape),) or not np.all(np.isfinite(spacing)) or np.any(spacing <= 0):
+        raise ValueError('spacing must be positive and finite, with one value per axis')
+
+    ncell = int(np.prod(shape))
+    cells = np.arange(ncell)
+    operators = []
+    for axis, size in enumerate(shape):
+        stride = int(np.prod(shape[axis + 1:]))
+        rows = cells[(cells // stride) % size < size - 1]
+        values = np.full(rows.size, 1.0 / spacing[axis])
+        operator = sparse.coo_matrix(
+            (np.concatenate((-values, values)),
+             (np.concatenate((rows, rows)), np.concatenate((rows, rows + stride)))),
+            shape=(ncell, ncell)).tocsr()
+        operators.append(operator)
+    return tuple(operators)
+
+
 def delta(n):
     diag0 = np.full((n,),fill_value=-2); diag0[0]=-1; diag0[-1]=-1
     diag1 = np.full((n-1,),fill_value=1)
