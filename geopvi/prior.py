@@ -183,9 +183,14 @@ class Uniform():
 
     def log_prob(self, x):
         '''
-        Compute log probability using PyTorch, such that the result can be back propagated
+        Return one log probability per model in x, shaped (nsamples, ndim).
+
+        The base uniform density is constant within the externally enforced
+        bounds, but is returned as a vector of shape (nsamples,), even when
+        no smoothing or TV factor is enabled.
         '''
         logp = - torch.log(self.upper - self.lower).sum(axis = -1)
+        logp = logp.expand(x.shape[:-1])
 
         if self.smooth_matrix is not None:
             logp_smooth = Smoothing.apply(x, self.smooth_matrix)
