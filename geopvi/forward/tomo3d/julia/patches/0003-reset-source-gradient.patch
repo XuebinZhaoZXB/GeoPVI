@@ -1,0 +1,11 @@
+--- a/src/EikSolv/eikmaingrad.jl
++++ b/src/EikSolv/eikmaingrad.jl
+@@ -243,6 +243,8 @@
+             tmpgradsrcpos = view(gradsrcpos,s,:) ## VIEW!!!
+         end
+ 
++        # Source-node contributions below use +=; never carry them across sources.
++        fill!(gradvel1, 0.0)
+         misfit1src = calcgrads_singlesrc!(gradvel1,tmpgradsrcpos,
+                                           fmmvars,adjvars,
+                                           xyzsrc[s,:],coordrec[s],pickobs1[s],stdobs[s],

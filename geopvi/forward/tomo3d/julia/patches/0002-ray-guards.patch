@@ -1,0 +1,76 @@
+--- a/src/EikSolv/eikutils.jl
++++ b/src/EikSolv/eikutils.jl
+@@ -200,12 +200,12 @@
+ """
+ function tracerays(grd::AbstractGridEik,ttime::Vector{Array{T}},
+                    coordsrc::Array{T,2},coordrec::Vector{Array{T,2}};
+-                   steplen::Real=0.01) where T
++                   steplen::Real=0.01, maxsteps::Integer=100000) where T
+     
+     nsrc = size(coordsrc,1)
+     rays_srcs = Vector{Vector{Matrix{Float64}}}(undef,nsrc)
+     for s=1:nsrc
+-        rays_srcs[s] = tracerays_singlesrc(grd,ttime[s],coordsrc[s,:],coordrec[s],steplen=steplen)
++        rays_srcs[s] = tracerays_singlesrc(grd,ttime[s],coordsrc[s,:],coordrec[s],steplen=steplen,maxsteps=maxsteps)
+     end
+     
+     return rays_srcs
+@@ -222,8 +222,10 @@
+ """
+ function tracerays_singlesrc(grd::AbstractGridEik,ttime::Array{Float64,N},
+                              srccoo::AbstractVector,coordrec::Array{Float64,2};
+-                             steplen::Real) where N
+-
++                             steplen::Real, maxsteps::Integer=100000) where N
++
++    isfinite(steplen) && steplen > 0 || throw(ArgumentError("steplen must be positive"))
++    maxsteps > 0 || throw(ArgumentError("maxsteps must be positive"))
+     # setup interpolation
+     if typeof(grd)==Grid2DCart
+         Ndim = 2
+@@ -251,7 +253,7 @@
+     rays = Vector{Matrix{Float64}}(undef,Nrec)
+ 
+ 
+-    Nseg::Int64 = 1e6
++    Nseg::Int64 = min(maxsteps+2,1024)
+     raypath = zeros(Nseg,Ndim)
+     
+     for r=1:Nrec
+@@ -263,6 +265,7 @@
+ 
+         s=1
+         while dist2src >= thrdist
++            s <= maxsteps || error("ray exceeded maxsteps")
+             
+             #x,y = raypath[s,:]
+             if Ndim == 2
+@@ -272,6 +275,7 @@
+             end
+ 
+      
++            all(isfinite,gradT) && sum(abs2,gradT)>0 || error("invalid ray gradient")
+             if typeof(grd)==Grid2DCart ||  typeof(grd)==Grid3DCart 
+                 ## normalize the gradient vector to make the step-length more meaningful
+                 normgradT = gradT ./ sqrt(sum((gradT).^2))
+@@ -308,6 +312,7 @@
+                 end
+             end
+                         
++            maximum(abs.(newpt .- raypath[s,:])) > eps(Float64)*max(1.0,maximum(abs.(newpt))) || error("ray stalled at boundary")
+             ## if the array is not big enough, re-allocate
+             if s>=size(raypath,1)            
+                 raypath = [raypath; zeros(Nseg,Ndim)]
+@@ -318,10 +323,8 @@
+             s += 1
+         end
+         ## last point, i.e., the source
+-        raypath[s,:] .= srccoo
+-         
+-        ## output array
+-        rays[r] = raypath[1:s,:]
++        # Append the source: replacing the last point erased a nearby receiver.
++        rays[r] = vcat(raypath[1:s,:],permutedims(srccoo))
+     end
+ 
+     return rays

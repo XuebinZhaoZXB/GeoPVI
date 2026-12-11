@@ -1,0 +1,29 @@
+{
+  "upstream": "https://github.com/GinvLab/EikonalSolvers.jl",
+  "commit": "376cdf332b93981712f3071dab3de2e496607e0a",
+  "version": "0.15.4",
+  "patches": [
+    "0001-gradient-outputs.patch",
+    "0002-ray-guards.patch",
+    "0003-reset-source-gradient.patch"
+  ],
+  "changes": [
+    {
+      "file": "src/EikSolv/eikmaingrad.jl",
+      "added": 39,
+      "removed": 7
+    },
+    {
+      "file": "src/EikSolv/eikutils.jl",
+      "added": 12,
+      "removed": 9
+    }
+  ],
+  "patch_replay_matches": true,
+  "omitted_inactive_sources": [
+    "src/EikSolv/eikonalforward2D_alternative.jl",
+    "src/EikSolv/eikonalforward3D_alternative.jl",
+    "src/EikSolv/eikonalgradient2D_alternative.jl",
+    "src/EikSolv/eikonalgradient3D_alternative.jl"
+  ]
+}

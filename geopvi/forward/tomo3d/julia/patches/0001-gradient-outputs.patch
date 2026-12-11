@@ -1,0 +1,129 @@
+--- a/src/EikSolv/eikmaingrad.jl
++++ b/src/EikSolv/eikmaingrad.jl
+@@ -16,6 +16,8 @@
+ - `pickobs`: observed traveltime picks
+ - `stdobs`: standard deviation of error on observed traveltime picks, an array with same shape than `pickobs`
+ - `whichgrad`: one of :gradvel, :gradsrcloc, :gradvelandsrcloc, specifies which gradient should be computed
++- `returnpicks`: retain receiver predictions from the same forward solve (serial only).
++- `returntt`: retain a copy of the full traveltime field per source (serial only).
+ - `extraparams` (optional): a struct containing some "extra" parameters, namely
+     * `parallelkind`: serial, Threads or Distributed run? (:serial, :sharedmem, :distribmem)
+     * `refinearoundsrc`: whether to perform a refinement of the grid around the source location
+@@ -27,6 +29,8 @@
+ # Returns
+ - The gradient w.r.t. velocity as a 2D or 3D array and the gradient w.r.t source location. In case only one of them is requested with `whichgrad`, the other one will not be returned.
+ - The value of the misfit functional for the given input velocity model.
++- With either optional output enabled, append `(picks, fields)` to the usual tuple;
++  a disabled slot is `nothing`. Both flags default to false, preserving the tuple API.
+ """
+ function eikgradient(vel::Array{Float64,N},
+                      grd::AbstractGridEik,
+@@ -35,13 +39,18 @@
+                      pickobs::Vector{Vector{Float64}},
+                      stdobs::Vector{Vector{Float64}},
+                      whichgrad::Symbol ;
+-                     extraparams::Union{ExtraParams,Nothing}=nothing) where N
++                     extraparams::Union{ExtraParams,Nothing}=nothing,
++                     returnpicks::Bool=false, returntt::Bool=false) where N
+ 
+     symlist = (:gradvel, :gradsrcloc, :gradvelandsrcloc)
+     @assert (whichgrad in symlist) "Symbol 'whichgrad' not in $symlist "
+     
+     if extraparams==nothing
+         extraparams =  ExtraParams()
++    end
++
++    if (returnpicks || returntt) && extraparams.parallelkind != :serial
++        throw(ArgumentError("optional gradient outputs currently require :serial"))
+     end
+ 
+     # some checks
+@@ -136,8 +145,9 @@
+         ##====================================
+         ## Serial run
+         ##====================
+-        ∂ψ∂vel,∂ψ∂xyzsrc,ttmisf = calcgradsomesrc(vel,coordsrc,coordrec,grd,stdobs,pickobs,
+-                                            whichgrad,extraparams )
++        result = calcgradsomesrc(vel,coordsrc,coordrec,grd,stdobs,pickobs,
++                                 whichgrad,extraparams; returnpicks=returnpicks, returntt=returntt)
++        ∂ψ∂vel,∂ψ∂xyzsrc,ttmisf = result[1:3]
+ 
+     end
+ 
+@@ -153,6 +163,11 @@
+     end
+ 
+      
++    if returnpicks || returntt
++        base = whichgrad==:gradvel ? (∂ψ∂vel,ttmisf) :
++               whichgrad==:gradsrcloc ? (∂ψ∂xyzsrc,ttmisf) : (∂ψ∂vel,∂ψ∂xyzsrc,ttmisf)
++        return (base..., result[4], result[5])
++    end
+     if whichgrad==:gradvel
+         return ∂ψ∂vel,ttmisf
+     elseif whichgrad==:gradsrcloc
+@@ -174,7 +189,8 @@
+ function calcgradsomesrc(vel::Array{Float64,N},xyzsrc::AbstractArray{Float64,2},
+                          coordrec::AbstractVector{Array{Float64,2}},grd::AbstractGridEik,
+                          stdobs::AbstractVector{Vector{Float64}},pickobs1::AbstractVector{Vector{Float64}},
+-                         whichgrad::Symbol,extrapars::ExtraParams ) where N
++                         whichgrad::Symbol,extrapars::ExtraParams;
++                         returnpicks::Bool=false, returntt::Bool=false) where N
+                            
+     grsize = size(vel)
+     nsrc = size(xyzsrc,1)
+@@ -189,6 +205,8 @@
+     ## pre-allocate discrete adjoint variables for coarse grid
+     adjvars = createAdjointVars(grsize)
+ 
++    picksout = returnpicks ? [zeros(length(p)) for p in pickobs1] : nothing
++    fieldsout = returntt ? Vector{Array{Float64,N}}(undef,nsrc) : nothing
+     totmisf::Float64 = 0.0
+ 
+     # looping on 1...nsrc because only already selected srcs have been
+@@ -232,7 +250,11 @@
+                                           fmmvars_fine=fmmvars_fine,
+                                           adjvars_fine=adjvars_fine,
+                                           grd_fine=grd_fine,
+-                                          srcrefvars=srcrefvars)
++                                          srcrefvars=srcrefvars,
++                                          picksout=returnpicks ? picksout[s] : nothing)
++        if returntt
++            fieldsout[s] = copy(fmmvars.ttime)
++        end
+         # update misfit value
+         totmisf += 0.5 * misfit1src
+          
+@@ -254,6 +276,9 @@
+         GC.gc()
+     end
+ 
++    if returnpicks || returntt
++        return gradvelall,gradsrcpos,totmisf,picksout,fieldsout
++    end
+     return gradvelall,gradsrcpos,totmisf
+ end 
+ 
+@@ -286,7 +311,8 @@
+                               fmmvars_fine::Union{AbstractFMMVars,Nothing}=nothing,
+                               adjvars_fine::Union{AbstractAdjointVars,Nothing}=nothing,
+                               grd_fine::Union{AbstractGridEik,Nothing}=nothing,
+-                              srcrefvars::Union{AbstractArray{Float64},AbstractSrcRefinVars,Nothing}=nothing
++                              srcrefvars::Union{AbstractArray{Float64},AbstractSrcRefinVars,Nothing}=nothing,
++                              picksout::Union{AbstractVector{Float64},Nothing}=nothing
+                               )
+     
+     #                                                                       #
+@@ -308,7 +334,11 @@
+     ##  right hand side adj eq. == -(∂ψ/∂u_p)^T
+     #######################################################
+     # compute misfit value for current source
+-    pickdiff = (P*tt_fmmord).-pickobs
++    predictions = P*tt_fmmord
++    if picksout !== nothing
++        picksout .= predictions
++    end
++    pickdiff = predictions.-pickobs
+     misfit1src = sum( (pickdiff.^2) ./stdobs.^2 )
+     #rhs = - transpose(P) * ( ((P*tt).-pickobs)./stdobs.^2)
+     fact2∂ψ∂u = pickdiff ./stdobs.^2
