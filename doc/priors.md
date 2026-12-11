@@ -26,7 +26,8 @@ normal_prior = Normal(loc=mean, std=std)
 
 `Uniform.log_prob` assumes the bounds are enforced externally, for example by
 the variational transformation. It does not itself reject out-of-bound models.
-Its base-only log probability is a scalar constant that broadcasts over a batch.
+For input shape `(nsamples, ndim)`, it returns shape `(nsamples,)`, even without
+smoothing or TV. The base-only values are identical for every model in the batch.
 
 `Normal` with `std` uses independent Gaussian parameters. For a full covariance,
 use `Normal(loc=mean, std=None, covariance=covariance)`. Exactly one of `std`,

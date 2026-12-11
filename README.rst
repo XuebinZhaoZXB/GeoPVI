@@ -20,33 +20,54 @@ numpy, torch, cython, dask, scipy
 Installation
 ------------
 
-In the ``GeoPVI`` folder, run
+With the dependencies listed above installed in your Python environment, run
+this command from the GeoPVI repository root:
+
+.. code-block:: sh
+
+    python -m pip install -e .
+
+The editable installation uses your working source tree, so Python code changes
+are available in new Python sessions without reinstalling. Omit ``-e`` for a
+regular installation. ``python -m pip`` uses pip from the selected Python
+interpreter; ``pip`` also works if it belongs to the same environment.
+
+This basic installation does not request the optional tomo3d dependencies or
+install a Julia runtime. The tomo3d source files are included with GeoPVI, but
+using other GeoPVI features does not load or initialize that solver. Users who
+need 3D body-wave travel times can follow the separate
+`tomo3d installation instructions <geopvi/forward/tomo3d/README.md#installation>`_.
+
+For a full installation, use Python >= 3.10 (3.12 recommended) and run:
 
 .. code-block:: sh
 
     sh setup.sh install
 
-If you don't have permission to install GeoPVI into your Python environment, simply replace 
+This installs ``requirements.txt`` (including tomo3d Python dependencies), builds
+the 2D FWI and travel-time solvers, installs GeoPVI in editable mode, and prepares
+Julia and its packages for tomo3d. It selects the persistent ``process`` backend.
+Use a writable Python environment. First-time downloads require internet access
+and may take several minutes or longer. Later runs reuse the installed Julia
+files; numerical methods may still compile on their first call in a new process.
+The 2D solvers require their C/Fortran build tools; tomo3d itself does not.
+If a 2D build fails, the script still attempts the GeoPVI/tomo3d installation,
+then exits with an error status to report the incomplete 2D installation.
 
-.. code-block:: sh
-
-    pip install --user -e .
-
-in ``setup.sh``. The package is still in heavy development and can change rapidly. Therefore, it is recommended to install GeoPVI in an editable mode. 
-
-Alternatively, if you do not want to install the package, run
+Alternatively, to install the Python requirements and build those 2D solvers
+without installing GeoPVI or preparing Julia, run:
 
 .. code-block:: sh
 
     sh setup.sh
 
-Then, you need to tell scripts which use the GeoPVI package where the package is. For example, run a script with
+Then provide the source path when running a script:
 
-.. code-block:: python
+.. code-block:: sh
 
     PYTHONPATH=/your/GeoPVI/path python fwi.py
 
-See examples in ``examples`` folder. 
+See the ``examples`` folder for usage.
 
 
 Get started

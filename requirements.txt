@@ -1,7 +1,13 @@
-numpy
-torch
+numpy>=1.26
+torch>=2.0
 cython
 dask
 scipy
 seaborn
 git+https://github.com/XuebinZhaoZXB/pysurf96
+
+# tomo3d Python bridge (Python >= 3.10).
+# Julia and its packages are prepared by: sh setup.sh install
+juliacall==0.9.37
+juliapkg==0.1.28
+filelock>=3.16,<5
