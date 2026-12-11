@@ -23,7 +23,7 @@ A basic GeoPVI installation (`python -m pip install -e .`) includes its source
 files, but does not install tomo3d's optional dependencies or a Julia runtime.
 
 For full GeoPVI setup, including this solver's Python dependencies and Julia
-packages, use Python >= 3.10 (3.12 recommended) and run from the repository root:
+packages, use Python >= 3.11 (3.12 recommended) and run from the repository root:
 
 ```bash
 sh setup.sh install

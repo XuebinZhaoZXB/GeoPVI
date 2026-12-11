@@ -38,7 +38,7 @@ using other GeoPVI features does not load or initialize that solver. Users who
 need 3D body-wave travel times can follow the separate
 `tomo3d installation instructions <geopvi/forward/tomo3d/README.md#installation>`_.
 
-For a full installation, use Python >= 3.10 (3.12 recommended) and run:
+For a full installation, use Python >= 3.11 and run:
 
 .. code-block:: sh
 

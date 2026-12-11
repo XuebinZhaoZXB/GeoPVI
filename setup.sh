@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 project_dir=$(pwd)
 build_failed=0
 
-python -c 'import sys; sys.version_info >= (3, 10) or sys.exit("Full GeoPVI setup with tomo3d requires Python >= 3.10 (3.12 recommended).")'
+python -c 'import sys; sys.version_info >= (3, 11) or sys.exit("Full GeoPVI setup with tomo3d requires Python >= 3.11 (juliapkg==0.1.28; Python 3.12 recommended).")'
 
 echo "Install dependencies..."
 python -m pip install -r requirements.txt

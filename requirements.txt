@@ -6,7 +6,7 @@ scipy
 seaborn
 git+https://github.com/XuebinZhaoZXB/pysurf96
 
-# tomo3d Python bridge (Python >= 3.10).
+# tomo3d Python bridge (Python >= 3.11, required by juliapkg==0.1.28).
 # Julia and its packages are prepared by: sh setup.sh install
 juliacall==0.9.37
 juliapkg==0.1.28

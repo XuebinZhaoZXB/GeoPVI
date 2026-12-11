@@ -2,7 +2,7 @@
 
 ## Full GeoPVI setup
 
-With Python >= 3.10 (3.12 recommended), run from the GeoPVI repository root:
+With Python >= 3.11 (3.12 recommended), run from the GeoPVI repository root:
 
 ```bash
 sh setup.sh install
@@ -131,7 +131,9 @@ If Julia dependency setup fails, the exception names the saved `install.log`.
 
 ## Versions and tested platforms
 
-- Python >= 3.10, required by the pinned JuliaCall 0.9.37.
+- Python >= 3.11, required by the pinned JuliaPkg 0.1.28. JuliaCall 0.9.37
+  itself requires >= 3.10; the combined dependency requirements determine the
+  minimum for tomo3d and the full setup script.
 - NumPy >= 1.26. The tested NumPy 2.3.2 itself requires Python >= 3.11.
 - Julia 1.10.3 or later in the 1.10 series. The bundled manifest fixes package versions.
 - PyTorch >= 2.0 for `Posterior`; the tested build is 2.14.1+cpu.
